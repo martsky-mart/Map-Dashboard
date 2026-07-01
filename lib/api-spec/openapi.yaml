@@ -3,20 +3,30 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Global Ops Monitor API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: sectors
+    description: Operational sectors
+  - name: field-teams
+    description: Field teams
+  - name: directives
+    description: Active directives
+  - name: log-entries
+    description: System log entries
+  - name: dashboard
+    description: Dashboard summary and time-series data
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +34,228 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /sectors:
+    get:
+      operationId: listSectors
+      tags: [sectors]
+      summary: List all sectors with metrics
+      responses:
+        "200":
+          description: List of sectors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Sector"
+
+  /field-teams:
+    get:
+      operationId: listFieldTeams
+      tags: [field-teams]
+      summary: List all field teams
+      responses:
+        "200":
+          description: List of field teams
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FieldTeam"
+    post:
+      operationId: createFieldTeam
+      tags: [field-teams]
+      summary: Create a field team
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FieldTeamInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FieldTeam"
+
+  /field-teams/{id}:
+    patch:
+      operationId: updateFieldTeam
+      tags: [field-teams]
+      summary: Update a field team
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FieldTeamUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FieldTeam"
+        "404":
+          description: Not found
+
+  /directives:
+    get:
+      operationId: listDirectives
+      tags: [directives]
+      summary: List active directives
+      responses:
+        "200":
+          description: List of directives
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Directive"
+    post:
+      operationId: createDirective
+      tags: [directives]
+      summary: Create a directive
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DirectiveInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Directive"
+
+  /directives/{id}:
+    patch:
+      operationId: updateDirective
+      tags: [directives]
+      summary: Update directive status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DirectiveUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Directive"
+        "404":
+          description: Not found
+
+  /log-entries:
+    get:
+      operationId: listLogEntries
+      tags: [log-entries]
+      summary: List recent system log entries
+      responses:
+        "200":
+          description: List of log entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LogEntry"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get high-level dashboard summary stats
+      responses:
+        "200":
+          description: Summary stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/odf-trajectory:
+    get:
+      operationId: getOdfTrajectory
+      tags: [dashboard]
+      summary: Get ODF trajectory time-series data
+      responses:
+        "200":
+          description: ODF time-series
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TimeSeriesPoint"
+
+  /dashboard/sanitation-coverage:
+    get:
+      operationId: getSanitationCoverage
+      tags: [dashboard]
+      summary: Get sanitation coverage time-series data
+      responses:
+        "200":
+          description: Sanitation time-series
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TimeSeriesPoint"
+
+  /dashboard/incident-trends:
+    get:
+      operationId: getIncidentTrends
+      tags: [dashboard]
+      summary: Get incident trend time-series data
+      responses:
+        "200":
+          description: Incident trend time-series
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IncidentPoint"
+
+  /dashboard/map-nodes:
+    get:
+      operationId: listMapNodes
+      tags: [dashboard]
+      summary: List deployment nodes for the map
+      responses:
+        "200":
+          description: Map nodes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MapNode"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +263,114 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    Sector:
+      type: object
+      required: [id, name, target, actual, projected]
+      properties:
+        id:        { type: integer }
+        name:      { type: string }
+        target:    { type: integer }
+        actual:    { type: integer }
+        projected: { type: integer }
+
+    FieldTeam:
+      type: object
+      required: [id, name, role, status, location]
+      properties:
+        id:       { type: integer }
+        name:     { type: string }
+        role:     { type: string }
+        status:   { type: string }
+        location: { type: string }
+
+    FieldTeamInput:
+      type: object
+      required: [name, role, status, location]
+      properties:
+        name:     { type: string }
+        role:     { type: string }
+        status:   { type: string }
+        location: { type: string }
+
+    FieldTeamUpdate:
+      type: object
+      properties:
+        name:     { type: string }
+        role:     { type: string }
+        status:   { type: string }
+        location: { type: string }
+
+    Directive:
+      type: object
+      required: [id, code, description, status, timeAgo]
+      properties:
+        id:          { type: integer }
+        code:        { type: string }
+        description: { type: string }
+        status:      { type: string }
+        timeAgo:     { type: string }
+        createdAt:   { type: string }
+
+    DirectiveInput:
+      type: object
+      required: [code, description, status]
+      properties:
+        code:        { type: string }
+        description: { type: string }
+        status:      { type: string }
+
+    DirectiveUpdate:
+      type: object
+      properties:
+        description: { type: string }
+        status:      { type: string }
+
+    LogEntry:
+      type: object
+      required: [id, time, message, type]
+      properties:
+        id:      { type: integer }
+        time:    { type: string }
+        message: { type: string }
+        type:    { type: string }
+
+    DashboardSummary:
+      type: object
+      required: [totalActual, totalTarget, efficiencyPct, resolutionRatePct, odfProgressPct, sanitationProgressPct, activeTeams, activeDirectives]
+      properties:
+        totalActual:           { type: integer }
+        totalTarget:           { type: integer }
+        efficiencyPct:         { type: number }
+        resolutionRatePct:     { type: number }
+        odfProgressPct:        { type: number }
+        sanitationProgressPct: { type: number }
+        activeTeams:           { type: integer }
+        activeDirectives:      { type: integer }
+
+    TimeSeriesPoint:
+      type: object
+      required: [label, value]
+      properties:
+        label: { type: string }
+        value: { type: number }
+
+    IncidentPoint:
+      type: object
+      required: [time, active, resolved]
+      properties:
+        time:     { type: string }
+        active:   { type: number }
+        resolved: { type: number }
+
+    MapNode:
+      type: object
+      required: [id, label, cx, cy, status]
+      properties:
+        id:     { type: integer }
+        label:  { type: string }
+        cx:     { type: number }
+        cy:     { type: number }
+        status: { type: string }
+        warn:   { type: ["boolean", "null"] }
