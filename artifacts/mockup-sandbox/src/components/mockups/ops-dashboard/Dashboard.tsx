@@ -1,7 +1,11 @@
 import React from 'react';
-import { AreaChart, Area, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ComposedChart } from "recharts";
-import { Activity, Clock, User, Crosshair, Radio, BarChart3, CheckSquare, ListTodo, Map } from "lucide-react";
+import {
+  AreaChart, Area, BarChart, Bar, LineChart, Line,
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ComposedChart
+} from "recharts";
+import { Activity, Clock, User, Map, BarChart3, CheckSquare, ListTodo, Wifi } from "lucide-react";
 
+/* ─── Data ─────────────────────────────────────────────────────────────── */
 const odfData = [
   { month: 'Jan', value: 30 },
   { month: 'Feb', value: 45 },
@@ -39,338 +43,388 @@ const trendData = [
   { time: '20:00', active: 35, resolved: 85 },
 ];
 
-const scrollbarClasses = "[&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-slate-800 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-slate-700";
+/* ─── Google Material tokens ────────────────────────────────────────────── */
+// Primary:  #1A73E8  (Google Blue)
+// Success:  #34A853  (Google Green)
+// Warning:  #FBBC04  (Google Yellow)
+// Error:    #EA4335  (Google Red)
+// Surface:  #FFFFFF
+// BG:       #F8F9FA
+// Border:   #DADCE0
+// Text-1:   #202124
+// Text-2:   #5F6368
 
-const HatchedProgressBar = ({ progress, colorClass = "bg-cyan-500" }: { progress: number, colorClass?: string }) => (
-  <div className="w-full h-1.5 bg-slate-800/80 overflow-hidden rounded-sm relative">
-    <div 
-      className={`h-full ${colorClass}`}
-      style={{ 
-        width: `${progress}%`,
-        backgroundImage: `repeating-linear-gradient(45deg, rgba(0,0,0,0.2) 0px, rgba(0,0,0,0.2) 4px, transparent 4px, transparent 8px)`
-      }}
-    />
+const card: React.CSSProperties = {
+  background: '#FFFFFF',
+  border: '1px solid #DADCE0',
+  borderRadius: 8,
+  boxShadow: '0 1px 2px rgba(60,64,67,0.08), 0 1px 3px rgba(60,64,67,0.08)',
+  display: 'flex',
+  flexDirection: 'column',
+  overflow: 'hidden',
+};
+
+const cardHeader: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  padding: '10px 14px',
+  borderBottom: '1px solid #DADCE0',
+  background: '#FFFFFF',
+  flexShrink: 0,
+};
+
+/* ─── Sub-components ────────────────────────────────────────────────────── */
+const LinearProgressBar = ({ progress, color = '#1A73E8' }: { progress: number; color?: string }) => (
+  <div style={{ width: '100%', height: 4, background: '#E8F0FE', borderRadius: 2, overflow: 'hidden' }}>
+    <div style={{ height: '100%', width: `${progress}%`, background: color, borderRadius: 2,
+      backgroundImage: 'repeating-linear-gradient(45deg,rgba(255,255,255,0.15) 0px,rgba(255,255,255,0.15) 4px,transparent 4px,transparent 8px)'
+    }} />
   </div>
 );
 
-const Panel = ({ title, icon: Icon, children, className = "", headerExtra }: any) => (
-  <div className={`bg-slate-900/40 border border-slate-800/60 flex flex-col backdrop-blur-sm ${className}`}>
-    <div className="flex items-center justify-between p-2.5 border-b border-slate-800/60 bg-slate-900/60 shrink-0">
-      <div className="flex items-center gap-2">
-        {Icon && <Icon className="w-3.5 h-3.5 text-cyan-500" />}
-        <h2 className="text-[10px] font-mono text-cyan-400 uppercase tracking-wider font-semibold">{title}</h2>
+const Panel = ({
+  title, icon: Icon, children, style = {}, headerExtra, iconColor = '#1A73E8',
+}: {
+  title: string; icon?: any; children: React.ReactNode; style?: React.CSSProperties;
+  headerExtra?: React.ReactNode; iconColor?: string;
+}) => (
+  <div style={{ ...card, ...style }}>
+    <div style={cardHeader}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        {Icon && <Icon size={15} style={{ color: iconColor }} />}
+        <span style={{ fontSize: 12, fontWeight: 600, color: '#3C4043', letterSpacing: 0.1, fontFamily: 'Google Sans, Roboto, sans-serif' }}>
+          {title}
+        </span>
       </div>
-      <div className="flex items-center gap-2">
-        {headerExtra && <div className="text-[10px] font-mono text-slate-500">{headerExtra}</div>}
-        <div className="flex gap-1">
-          <div className="w-1 h-1 bg-slate-700 rounded-full" />
-          <div className="w-1 h-1 bg-slate-700 rounded-full" />
-          <div className="w-1 h-1 bg-slate-700 rounded-full" />
-        </div>
-      </div>
+      {headerExtra && (
+        <span style={{ fontSize: 11, color: '#5F6368', fontFamily: 'Roboto, sans-serif' }}>{headerExtra}</span>
+      )}
     </div>
-    <div className="p-3 flex-1 flex flex-col relative min-h-0">
+    <div style={{ padding: '12px 14px', flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, position: 'relative' }}>
       {children}
     </div>
   </div>
 );
 
+/* Map */
 const MapPanelContent = () => (
-  <div className="relative w-full h-full border border-slate-800/60 bg-[#030712] overflow-hidden flex items-center justify-center">
-    <div className="absolute inset-0" style={{
-      backgroundImage: 'linear-gradient(to right, #0f172a 1px, transparent 1px), linear-gradient(to bottom, #0f172a 1px, transparent 1px)',
-      backgroundSize: '24px 24px',
-      opacity: 0.6
-    }} />
-    
-    <svg viewBox="0 0 200 200" className="w-[95%] h-[95%] drop-shadow-[0_0_12px_rgba(6,182,212,0.15)] relative z-10">
-      <path 
-        d="M80 30 C 100 20, 130 35, 145 60 C 150 75, 160 100, 140 120 C 130 140, 100 170, 70 160 C 50 150, 40 120, 60 80 Z" 
-        fill="rgba(6,182,212,0.04)"
-        stroke="#0891b2" 
+  <div style={{ position: 'relative', width: '100%', height: '100%', background: '#F1F8FF', borderRadius: 4, overflow: 'hidden', border: '1px solid #DADCE0' }}>
+    {/* Subtle grid */}
+    <div style={{ position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(to right,#e3eaf5 1px,transparent 1px),linear-gradient(to bottom,#e3eaf5 1px,transparent 1px)', backgroundSize: '22px 22px', opacity: 0.7 }} />
+    <svg viewBox="0 0 200 200" style={{ width: '92%', height: '92%', position: 'absolute', top: '4%', left: '4%' }}>
+      {/* Country outline */}
+      <path
+        d="M80 30 C 100 20, 130 35, 145 60 C 150 75, 160 100, 140 120 C 130 140, 100 170, 70 160 C 50 150, 40 120, 60 80 Z"
+        fill="rgba(26,115,232,0.06)"
+        stroke="#1A73E8"
         strokeWidth="1.5"
+        strokeLinejoin="round"
       />
-      {/* Target rings */}
-      <g opacity="0.3">
-         <circle cx="100" cy="100" r="40" fill="none" stroke="#06b6d4" strokeWidth="0.5" strokeDasharray="4 4" />
-         <circle cx="100" cy="100" r="80" fill="none" stroke="#06b6d4" strokeWidth="0.5" strokeDasharray="2 6" />
-         <line x1="100" y1="0" x2="100" y2="200" stroke="#06b6d4" strokeWidth="0.5" strokeDasharray="2 4" />
-         <line x1="0" y1="100" x2="200" y2="100" stroke="#06b6d4" strokeWidth="0.5" strokeDasharray="2 4" />
+      {/* Crosshair rings */}
+      <g opacity="0.18">
+        <circle cx="100" cy="100" r="38" fill="none" stroke="#1A73E8" strokeWidth="0.7" strokeDasharray="4 4" />
+        <circle cx="100" cy="100" r="75" fill="none" stroke="#1A73E8" strokeWidth="0.7" strokeDasharray="2 6" />
+        <line x1="100" y1="0" x2="100" y2="200" stroke="#1A73E8" strokeWidth="0.5" strokeDasharray="2 4" />
+        <line x1="0" y1="100" x2="200" y2="100" stroke="#1A73E8" strokeWidth="0.5" strokeDasharray="2 4" />
       </g>
-      
-      {/* Nodes */}
+      {/* Nodes — Active (green) */}
       <g>
-        <circle cx="90" cy="50" r="2.5" fill="#10b981" />
-        <circle cx="90" cy="50" r="6" fill="none" stroke="#10b981" strokeWidth="0.5" className="animate-ping" style={{ animationDuration: '3s' }} />
-        <text x="96" y="52" fill="#10b981" fontSize="5" fontFamily="monospace">N-SEC-1</text>
-      </g>
-      <g>
-        <circle cx="130" cy="80" r="2.5" fill="#06b6d4" />
-        <text x="136" y="82" fill="#06b6d4" fontSize="5" fontFamily="monospace">E-SEC-2</text>
+        <circle cx="90" cy="52" r="5" fill="#34A85322" />
+        <circle cx="90" cy="52" r="3" fill="#34A853" />
+        <text x="97" y="55" fill="#34A853" fontSize="5.5" fontFamily="Roboto,sans-serif" fontWeight="600">N-SEC-1</text>
       </g>
       <g>
-        <circle cx="110" cy="130" r="3" fill="#f59e0b" />
-        <circle cx="110" cy="130" r="10" fill="none" stroke="#f59e0b" strokeWidth="0.5" opacity="0.8" />
-        <text x="116" y="132" fill="#f59e0b" fontSize="5" fontFamily="monospace">WARN: S-SEC-1</text>
+        <circle cx="130" cy="82" r="3" fill="#1A73E8" />
+        <text x="136" y="85" fill="#1A73E8" fontSize="5.5" fontFamily="Roboto,sans-serif" fontWeight="600">E-SEC-2</text>
+      </g>
+      {/* Warning node */}
+      <g>
+        <circle cx="110" cy="130" r="7" fill="#FBBC0422" />
+        <circle cx="110" cy="130" r="3.5" fill="#FBBC04" />
+        <text x="118" y="133" fill="#E37400" fontSize="5" fontFamily="Roboto,sans-serif" fontWeight="600">WARN: S-SEC-1</text>
       </g>
       <g>
-        <circle cx="65" cy="100" r="2.5" fill="#10b981" />
-        <text x="71" y="102" fill="#10b981" fontSize="5" fontFamily="monospace">W-SEC-4</text>
+        <circle cx="65" cy="100" r="3" fill="#34A853" />
+        <text x="71" y="103" fill="#34A853" fontSize="5.5" fontFamily="Roboto,sans-serif" fontWeight="600">W-SEC-4</text>
       </g>
-      <g>
-        <circle cx="125" cy="105" r="1.5" fill="#06b6d4" />
-      </g>
-      <g>
-        <circle cx="75" cy="135" r="1.5" fill="#06b6d4" />
-      </g>
-      <g>
-        <circle cx="85" cy="75" r="1.5" fill="#10b981" />
-      </g>
+      <circle cx="125" cy="107" r="2" fill="#1A73E8" />
+      <circle cx="75" cy="137" r="2" fill="#1A73E8" />
+      <circle cx="85" cy="77" r="2" fill="#34A853" />
     </svg>
-    
-    <div className="absolute top-2 left-2 flex flex-col gap-1 z-20">
-      <div className="text-[9px] font-mono text-cyan-400 bg-slate-950/80 px-1.5 py-0.5 border border-cyan-900/50 backdrop-blur-sm">
-        COORD: 1.37°N, 32.29°E
-      </div>
-      <div className="text-[9px] font-mono text-emerald-400 bg-slate-950/80 px-1.5 py-0.5 border border-emerald-900/50 w-fit backdrop-blur-sm">
-        LINK: STABLE
-      </div>
-    </div>
 
-    <div className="absolute bottom-2 right-2 flex flex-col gap-1 items-end z-20">
-      <div className="flex items-center gap-2 text-[9px] font-mono text-slate-400 bg-slate-950/80 px-1.5 py-1 border border-slate-800/60 backdrop-blur-sm">
-        <span className="flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div> ACT</span>
-        <span className="flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full bg-cyan-500"></div> STBY</span>
-        <span className="flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full bg-amber-500"></div> WRN</span>
-      </div>
+    {/* Chip overlays */}
+    <div style={{ position: 'absolute', top: 8, left: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <span style={{ fontSize: 9, background: '#fff', border: '1px solid #DADCE0', borderRadius: 4, padding: '2px 6px', color: '#3C4043', fontFamily: 'Roboto Mono, monospace', boxShadow: '0 1px 2px rgba(60,64,67,0.12)' }}>
+        1.37°N 32.29°E
+      </span>
+    </div>
+    <div style={{ position: 'absolute', bottom: 8, right: 8, display: 'flex', gap: 8, background: '#ffffffee', border: '1px solid #DADCE0', borderRadius: 4, padding: '3px 8px', fontSize: 9, fontFamily: 'Roboto,sans-serif', color: '#5F6368', boxShadow: '0 1px 2px rgba(60,64,67,0.10)' }}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><span style={{ width: 7, height: 7, borderRadius: '50%', background: '#34A853', display: 'inline-block' }} /> Active</span>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><span style={{ width: 7, height: 7, borderRadius: '50%', background: '#1A73E8', display: 'inline-block' }} /> Standby</span>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><span style={{ width: 7, height: 7, borderRadius: '50%', background: '#FBBC04', display: 'inline-block' }} /> Warning</span>
     </div>
   </div>
 );
+
+/* Actions */
+const actionStatus: Record<string, { color: string; label: string }> = {
+  pending:   { color: '#1A73E8', label: 'Pending' },
+  active:    { color: '#FBBC04', label: 'Active' },
+  completed: { color: '#34A853', label: 'Done' },
+};
 
 const ActionsList = () => (
-  <div className={`flex flex-col gap-3.5 h-full overflow-y-auto pr-2 ${scrollbarClasses}`}>
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', flex: 1 }}>
     {[
-      { id: 'ACT-902', desc: 'Deploy sanitation units to Sector 4', status: 'pending', time: '12m' },
-      { id: 'ACT-903', desc: 'Verify ODF status in Northern Dist.', status: 'active', time: '45m' },
-      { id: 'ACT-904', desc: 'Restock hygiene kits (Cache Beta)', status: 'completed', time: '2h' },
-      { id: 'ACT-905', desc: 'Routine facility inspection - East', status: 'pending', time: '3h' },
-    ].map((item, i) => (
-      <div key={i} className="flex gap-3 text-xs items-start">
-        <div className={`mt-1.5 w-3 h-[2px] shrink-0 ${item.status === 'active' ? 'bg-amber-400' : item.status === 'completed' ? 'bg-emerald-400' : 'bg-cyan-500/50'}`} />
-        <div className="flex-1 min-w-0">
-          <div className="flex justify-between items-center mb-0.5">
-            <span className={`font-mono text-[11px] font-bold ${item.status === 'active' ? 'text-amber-400' : item.status === 'completed' ? 'text-emerald-400' : 'text-cyan-400'}`}>
-              {item.id}
-            </span>
-            <span className="text-[9px] text-slate-500 font-mono">{item.time}</span>
+      { id: 'ACT-902', desc: 'Deploy sanitation units to Sector 4', status: 'pending', time: '12m ago' },
+      { id: 'ACT-903', desc: 'Verify ODF status in Northern Dist.', status: 'active', time: '45m ago' },
+      { id: 'ACT-904', desc: 'Restock hygiene kits — Cache Beta', status: 'completed', time: '2h ago' },
+      { id: 'ACT-905', desc: 'Routine facility inspection — East', status: 'pending', time: '3h ago' },
+    ].map((item, i) => {
+      const s = actionStatus[item.status];
+      return (
+        <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+          <div style={{ marginTop: 5, width: 3, height: 28, borderRadius: 2, background: s.color, flexShrink: 0 }} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
+              <span style={{ fontSize: 11, fontWeight: 600, color: s.color, fontFamily: 'Google Sans, Roboto, sans-serif' }}>{item.id}</span>
+              <span style={{ fontSize: 10, color: '#80868B', fontFamily: 'Roboto, sans-serif' }}>{item.time}</span>
+            </div>
+            <div style={{ fontSize: 12, color: '#3C4043', lineHeight: 1.4, fontFamily: 'Roboto, sans-serif', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.desc}</div>
           </div>
-          <div className="text-slate-300 leading-snug truncate">{item.desc}</div>
         </div>
-      </div>
-    ))}
+      );
+    })}
   </div>
 );
 
+/* Actors */
 const ActorsList = () => (
-  <div className={`flex flex-col gap-2 h-full overflow-y-auto pr-2 ${scrollbarClasses}`}>
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, overflowY: 'auto', flex: 1 }}>
     {[
-      { id: 'T-Alpha', role: 'Rapid Response', status: 'deployed', loc: 'N-SEC-1' },
-      { id: 'T-Bravo', role: 'Inspection', status: 'standby', loc: 'HQ-BASE' },
-      { id: 'T-Charlie', role: 'Logistics', status: 'deployed', loc: 'E-SEC-2' },
-      { id: 'T-Delta', role: 'Medical Ops', status: 'in-transit', loc: 'S-SEC-1' },
-    ].map((actor, i) => (
-      <div key={i} className="flex items-center gap-3 bg-[#0a0f1c] p-2 border border-slate-800/60 group hover:border-cyan-900/50 transition-colors">
-        <div className="w-7 h-7 bg-slate-900 flex items-center justify-center border border-slate-800 group-hover:border-cyan-800 shrink-0">
-          <User className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex justify-between items-baseline mb-0.5">
-            <span className="font-mono text-[11px] font-bold text-slate-200">{actor.id}</span>
-            <span className="font-mono text-[9px] text-slate-500 truncate ml-2">{actor.loc}</span>
+      { id: 'T-Alpha',   role: 'Rapid Response', status: 'deployed',   loc: 'N-SEC-1' },
+      { id: 'T-Bravo',   role: 'Inspection',     status: 'standby',    loc: 'HQ-BASE' },
+      { id: 'T-Charlie', role: 'Logistics',       status: 'deployed',   loc: 'E-SEC-2' },
+      { id: 'T-Delta',   role: 'Medical Ops',     status: 'in-transit', loc: 'S-SEC-1' },
+    ].map((actor, i) => {
+      const dotColor = actor.status === 'deployed' ? '#34A853' : actor.status === 'standby' ? '#1A73E8' : '#FBBC04';
+      return (
+        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 10px', borderRadius: 6, border: '1px solid #DADCE0', background: '#FAFAFA' }}>
+          <div style={{ width: 30, height: 30, borderRadius: '50%', background: '#E8F0FE', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <User size={15} style={{ color: '#1A73E8' }} />
           </div>
-          <div className="flex justify-between items-center">
-            <span className="text-[10px] text-slate-400 truncate">{actor.role}</span>
-            <span className={`w-1.5 h-1.5 rounded-full ${actor.status === 'deployed' ? 'bg-emerald-500' : actor.status === 'standby' ? 'bg-cyan-500' : 'bg-amber-500'}`} />
-          </div>
-        </div>
-      </div>
-    ))}
-  </div>
-);
-
-const UpdatesList = () => (
-  <div className={`flex flex-col gap-2.5 font-mono text-[11px] h-full overflow-y-auto pr-2 ${scrollbarClasses}`}>
-    {[
-      { time: '14:23', msg: 'S-SEC-1 contamination alert cleared', type: 'success' },
-      { time: '14:18', msg: 'T-Delta en route to S-SEC-1 coords', type: 'info' },
-      { time: '14:02', msg: 'Supply cache beta depleted. Req resupply', type: 'warn' },
-      { time: '13:55', msg: 'Routine sync completed. Nominal.', type: 'info' },
-      { time: '13:30', msg: 'Grid shift in N-SEC-1 verified', type: 'info' },
-    ].map((upd, i) => (
-      <div key={i} className="flex gap-2 items-start leading-tight">
-        <span className="text-slate-500 shrink-0">{upd.time}</span>
-        <span className="text-slate-600 shrink-0">&gt;</span>
-        <span className={`flex-1 ${upd.type === 'success' ? 'text-emerald-400/90' : upd.type === 'warn' ? 'text-amber-400/90' : 'text-slate-300'}`}>
-          {upd.msg}
-        </span>
-      </div>
-    ))}
-  </div>
-);
-
-export function Dashboard() {
-  return (
-    <div className="w-screen h-screen overflow-hidden bg-[#020617] text-slate-300 font-sans p-3 flex flex-col select-none relative">
-      {/* Subtle background vignette */}
-      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_center,transparent_20%,#020617_120%)] z-0" />
-      
-      {/* Header */}
-      <header className="flex items-center justify-between px-3 pb-3 pt-1 border-b border-slate-800/60 shrink-0 relative z-10">
-        <div className="flex items-center gap-4">
-          <div className="w-10 h-10 bg-cyan-950/50 border border-cyan-800 flex items-center justify-center text-cyan-400 shrink-0 relative overflow-hidden">
-             <div className="absolute inset-0 bg-cyan-400/10 animate-pulse" />
-             <Crosshair className="w-5 h-5 relative z-10" />
-          </div>
-          <div>
-            <h1 className="text-lg font-mono text-cyan-400 tracking-widest font-bold uppercase leading-none">Global Ops Monitor</h1>
-            <div className="text-[10px] font-mono text-slate-500 mt-1 flex items-center gap-2">
-               <span className="flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> SYS.OP.NOMINAL</span>
-               <span className="text-slate-700">|</span>
-               <span>SEC-CLEARANCE: ALPHA</span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 1 }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: '#202124', fontFamily: 'Google Sans, Roboto, sans-serif' }}>{actor.id}</span>
+              <span style={{ fontSize: 10, color: '#80868B', fontFamily: 'Roboto, sans-serif' }}>{actor.loc}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: 11, color: '#5F6368', fontFamily: 'Roboto, sans-serif' }}>{actor.role}</span>
+              <span style={{ width: 7, height: 7, borderRadius: '50%', background: dotColor, display: 'inline-block' }} />
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-5 text-xs font-mono">
-          <div className="flex items-center gap-2 bg-slate-900/50 px-3 py-1.5 border border-slate-800/60">
-            <Radio className="w-4 h-4 text-emerald-500 animate-pulse" />
-            <span className="text-emerald-400/90 text-[11px]">UPLINK ESTABLISHED</span>
+      );
+    })}
+  </div>
+);
+
+/* Updates */
+const UpdatesList = () => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto', flex: 1 }}>
+    {[
+      { time: '14:23', msg: 'S-SEC-1 contamination alert cleared', type: 'success' },
+      { time: '14:18', msg: 'T-Delta en route to S-SEC-1 coordinates', type: 'info' },
+      { time: '14:02', msg: 'Supply cache beta depleted — resupply requested', type: 'warn' },
+      { time: '13:55', msg: 'Routine sync completed. Nominal.', type: 'info' },
+      { time: '13:30', msg: 'Grid shift in N-SEC-1 verified', type: 'info' },
+    ].map((upd, i) => {
+      const dotColor = upd.type === 'success' ? '#34A853' : upd.type === 'warn' ? '#EA4335' : '#1A73E8';
+      return (
+        <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+          <span style={{ fontSize: 10, color: '#80868B', flexShrink: 0, paddingTop: 1, fontFamily: 'Roboto Mono, monospace' }}>{upd.time}</span>
+          <span style={{ width: 6, height: 6, borderRadius: '50%', background: dotColor, flexShrink: 0, marginTop: 4 }} />
+          <span style={{ fontSize: 11, color: '#3C4043', lineHeight: 1.45, fontFamily: 'Roboto, sans-serif' }}>{upd.msg}</span>
+        </div>
+      );
+    })}
+  </div>
+);
+
+/* Chart axis style */
+const axisStyle = { fill: '#80868B', fontSize: 10, fontFamily: 'Roboto, sans-serif' };
+const gridColor = '#F1F3F4';
+const tooltipStyle: React.CSSProperties = {
+  backgroundColor: '#fff', border: '1px solid #DADCE0', borderRadius: 8,
+  fontSize: 12, fontFamily: 'Roboto, sans-serif', boxShadow: '0 4px 8px rgba(60,64,67,0.15)',
+};
+
+/* ─── Main Component ─────────────────────────────────────────────────────── */
+export function Dashboard() {
+  return (
+    <div style={{ width: '100vw', height: '100vh', overflow: 'hidden', background: '#F8F9FA', color: '#202124', fontFamily: 'Google Sans, Roboto, sans-serif', display: 'flex', flexDirection: 'column', userSelect: 'none' }}>
+
+      {/* ── Header ── */}
+      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px', height: 56, background: '#FFFFFF', borderBottom: '1px solid #DADCE0', flexShrink: 0, boxShadow: '0 1px 3px rgba(60,64,67,0.08)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ width: 36, height: 36, borderRadius: 8, background: '#1A73E8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Map size={18} style={{ color: '#FFFFFF' }} />
           </div>
-          <div className="h-6 w-px bg-slate-800" />
-          <div className="text-cyan-600/80 text-[11px] flex flex-col items-end">
-            <span>{new Date().toISOString().split('T')[0]}</span>
-            <span>{new Date().toLocaleTimeString('en-US', { hour12: false, timeZone: 'UTC' })} UTC</span>
+          <div>
+            <div style={{ fontSize: 16, fontWeight: 600, color: '#202124', letterSpacing: '-0.01em', lineHeight: 1.2 }}>Global Ops Monitor</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#34A853', display: 'inline-block' }} />
+              <span style={{ fontSize: 11, color: '#5F6368' }}>System operational</span>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          {/* Region chip */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 20, border: '1px solid #DADCE0', background: '#fff', fontSize: 12, color: '#3C4043' }}>
+            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#34A853', display: 'inline-block' }} />
+            Region: East Africa
+          </div>
+          {/* Uplink */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 20, background: '#E6F4EA', fontSize: 12, color: '#137333', fontWeight: 500 }}>
+            <Wifi size={13} />
+            Uplink active
+          </div>
+          {/* Timestamp */}
+          <div style={{ fontSize: 12, color: '#5F6368', textAlign: 'right' }}>
+            <div>{new Date().toISOString().split('T')[0]}</div>
+            <div style={{ fontSize: 11, color: '#80868B' }}>{new Date().toLocaleTimeString('en-US', { hour12: false, timeZone: 'UTC' })} UTC</div>
           </div>
         </div>
       </header>
 
-      {/* Main Grid */}
-      <div className="flex-1 flex gap-3 min-h-0 pt-3 relative z-10">
-        
-        {/* LEFT COLUMN */}
-        <div className="flex-[2.8] flex flex-col gap-3 min-h-0">
-          <Panel title="Regional Deployment" icon={Map} className="h-[55%]">
+      {/* ── Main grid ── */}
+      <div style={{ flex: 1, display: 'flex', gap: 12, padding: 12, minHeight: 0 }}>
+
+        {/* LEFT */}
+        <div style={{ flex: '2.8', display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
+          <Panel title="Regional Deployment" icon={Map} style={{ height: '55%' }}>
             <MapPanelContent />
           </Panel>
-          <div className="flex flex-col gap-3 h-[45%]">
-             <Panel title="ODF Trajectory" icon={Activity} className="flex-1" headerExtra="6 MO">
-                <div className="flex-1 min-h-0 w-full pt-1">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={odfData} margin={{ top: 5, right: 0, left: -25, bottom: 0 }}>
-                      <defs>
-                        <linearGradient id="colorOdf" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.3}/>
-                          <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0}/>
-                        </linearGradient>
-                      </defs>
-                      <XAxis dataKey="month" stroke="#475569" tick={{fill: '#64748b', fontSize: 8, fontFamily: 'monospace'}} tickLine={false} axisLine={false} height={12} />
-                      <YAxis stroke="#475569" tick={{fill: '#64748b', fontSize: 9, fontFamily: 'monospace'}} tickLine={false} axisLine={false} />
-                      <Area type="monotone" dataKey="value" stroke="#0ea5e9" strokeWidth={2} fillOpacity={1} fill="url(#colorOdf)" />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="mt-2 flex items-center gap-2">
-                  <span className="text-[10px] font-mono text-cyan-400">75%</span>
-                  <div className="flex-1"><HatchedProgressBar progress={75} colorClass="bg-cyan-500" /></div>
-                </div>
-             </Panel>
-             <Panel title="Sanitation Coverage" icon={CheckSquare} className="flex-1" headerExtra="6 WK">
-                <div className="flex-1 min-h-0 w-full pt-1">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={toiletsData} margin={{ top: 5, right: 0, left: -25, bottom: 0 }}>
-                      <XAxis dataKey="week" stroke="#475569" tick={{fill: '#64748b', fontSize: 8, fontFamily: 'monospace'}} tickLine={false} axisLine={false} height={12} />
-                      <YAxis stroke="#475569" tick={{fill: '#64748b', fontSize: 9, fontFamily: 'monospace'}} tickLine={false} axisLine={false} />
-                      <Line type="step" dataKey="value" stroke="#10b981" strokeWidth={2} dot={false} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="mt-2 flex items-center gap-2">
-                  <span className="text-[10px] font-mono text-emerald-400">82%</span>
-                  <div className="flex-1"><HatchedProgressBar progress={82} colorClass="bg-emerald-500" /></div>
-                </div>
-             </Panel>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, height: '45%' }}>
+            <Panel title="ODF Trajectory" icon={Activity} iconColor="#1A73E8" style={{ flex: 1 }} headerExtra="6 months">
+              <div style={{ flex: 1, minHeight: 0, width: '100%', paddingTop: 4 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={odfData} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="colorOdf" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#1A73E8" stopOpacity={0.15} />
+                        <stop offset="95%" stopColor="#1A73E8" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid stroke={gridColor} strokeDasharray="0" vertical={false} />
+                    <XAxis dataKey="month" tick={axisStyle} tickLine={false} axisLine={false} height={14} />
+                    <YAxis tick={axisStyle} tickLine={false} axisLine={false} />
+                    <Tooltip contentStyle={tooltipStyle} cursor={{ stroke: '#E8F0FE', strokeWidth: 1 }} />
+                    <Area type="monotone" dataKey="value" stroke="#1A73E8" strokeWidth={2} fillOpacity={1} fill="url(#colorOdf)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+              <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 11, fontWeight: 600, color: '#1A73E8', minWidth: 28 }}>75%</span>
+                <div style={{ flex: 1 }}><LinearProgressBar progress={75} color="#1A73E8" /></div>
+              </div>
+            </Panel>
+
+            <Panel title="Sanitation Coverage" icon={CheckSquare} iconColor="#34A853" style={{ flex: 1 }} headerExtra="6 weeks">
+              <div style={{ flex: 1, minHeight: 0, width: '100%', paddingTop: 4 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={toiletsData} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
+                    <CartesianGrid stroke={gridColor} strokeDasharray="0" vertical={false} />
+                    <XAxis dataKey="week" tick={axisStyle} tickLine={false} axisLine={false} height={14} />
+                    <YAxis tick={axisStyle} tickLine={false} axisLine={false} />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Line type="monotone" dataKey="value" stroke="#34A853" strokeWidth={2} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+              <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 11, fontWeight: 600, color: '#34A853', minWidth: 28 }}>82%</span>
+                <div style={{ flex: 1 }}><LinearProgressBar progress={82} color="#34A853" /></div>
+              </div>
+            </Panel>
           </div>
         </div>
 
-        {/* CENTER COLUMN */}
-        <div className="flex-[4.5] flex flex-col gap-3 min-h-0">
-          <Panel title="Operation Metrics" icon={BarChart3} className="h-[55%]" headerExtra="TARGET VS ACTUAL">
-            <div className="flex-1 min-h-0 w-full pt-2">
+        {/* CENTER */}
+        <div style={{ flex: '4.5', display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
+          <Panel title="Operation Metrics" icon={BarChart3} iconColor="#1A73E8" style={{ height: '55%' }} headerExtra="Target vs Actual">
+            <div style={{ flex: 1, minHeight: 0, width: '100%', paddingTop: 4 }}>
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={opsData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" stroke="#475569" tick={{fill: '#64748b', fontSize: 10, fontFamily: 'monospace'}} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#475569" tick={{fill: '#64748b', fontSize: 10, fontFamily: 'monospace'}} tickLine={false} axisLine={false} />
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', borderRadius: '4px', fontSize: '12px', fontFamily: 'monospace' }}
-                    itemStyle={{ color: '#e2e8f0' }}
-                    cursor={{ fill: '#1e293b', opacity: 0.4 }}
-                  />
-                  <Bar dataKey="actual" fill="#0d9488" barSize={14} radius={[2,2,0,0]} />
-                  <Bar dataKey="projected" fill="#1e293b" barSize={14} radius={[2,2,0,0]} />
-                  <Line type="monotone" dataKey="target" stroke="#f59e0b" strokeWidth={2} dot={{ r: 3, fill: '#0f172a', stroke: '#f59e0b', strokeWidth: 2 }} />
+                <ComposedChart data={opsData} margin={{ top: 8, right: 10, left: -18, bottom: 0 }}>
+                  <CartesianGrid stroke={gridColor} strokeDasharray="0" vertical={false} />
+                  <XAxis dataKey="name" tick={axisStyle} tickLine={false} axisLine={false} />
+                  <YAxis tick={axisStyle} tickLine={false} axisLine={false} />
+                  <Tooltip contentStyle={tooltipStyle} cursor={{ fill: '#F8F9FA' }} />
+                  <Bar dataKey="actual" fill="#1A73E8" barSize={14} radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="projected" fill="#DADCE0" barSize={14} radius={[3, 3, 0, 0]} />
+                  <Line type="monotone" dataKey="target" stroke="#FBBC04" strokeWidth={2.5}
+                    dot={{ r: 3, fill: '#fff', stroke: '#FBBC04', strokeWidth: 2 }} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
-            <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-800/60 pt-3">
-               <div className="flex flex-col">
-                  <span className="text-[9px] font-mono text-slate-500 mb-0.5">TOTAL ACTUAL</span>
-                  <span className="text-sm font-mono text-cyan-400">2,180</span>
-               </div>
-               <div className="flex flex-col">
-                  <span className="text-[9px] font-mono text-slate-500 mb-0.5">TOTAL TARGET</span>
-                  <span className="text-sm font-mono text-amber-500">2,800</span>
-               </div>
-               <div className="flex flex-col">
-                  <span className="text-[9px] font-mono text-slate-500 mb-0.5">EFFICIENCY</span>
-                  <span className="text-sm font-mono text-emerald-400">77.8%</span>
-               </div>
+            <div style={{ marginTop: 12, display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8, borderTop: '1px solid #F1F3F4', paddingTop: 10 }}>
+              {[
+                { label: 'Total Actual', value: '2,180', color: '#1A73E8' },
+                { label: 'Total Target', value: '2,800', color: '#E37400' },
+                { label: 'Efficiency',   value: '77.8%', color: '#34A853' },
+              ].map((m, i) => (
+                <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <span style={{ fontSize: 10, color: '#80868B', textTransform: 'uppercase', letterSpacing: 0.4 }}>{m.label}</span>
+                  <span style={{ fontSize: 18, fontWeight: 600, color: m.color }}>{m.value}</span>
+                </div>
+              ))}
             </div>
           </Panel>
-          <Panel title="Incident Trends" icon={Activity} className="h-[45%]" headerExtra="LAST 24H">
-            <div className="flex-1 min-h-0 w-full pt-2">
+
+          <Panel title="Incident Trends" icon={Activity} iconColor="#EA4335" style={{ height: '45%' }} headerExtra="Last 24 hours">
+            <div style={{ flex: 1, minHeight: 0, width: '100%', paddingTop: 4 }}>
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={trendData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                  <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="time" stroke="#475569" tick={{fill: '#64748b', fontSize: 10, fontFamily: 'monospace'}} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#475569" tick={{fill: '#64748b', fontSize: 10, fontFamily: 'monospace'}} tickLine={false} axisLine={false} />
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', borderRadius: '4px', fontSize: '12px', fontFamily: 'monospace' }}
-                    itemStyle={{ color: '#e2e8f0' }}
-                  />
-                  <Line type="monotone" dataKey="active" stroke="#f59e0b" strokeWidth={2} dot={{ r: 2, fill: '#0f172a', stroke: '#f59e0b', strokeWidth: 2 }} activeDot={{ r: 4 }} />
-                  <Line type="monotone" dataKey="resolved" stroke="#10b981" strokeWidth={2} dot={{ r: 2, fill: '#0f172a', stroke: '#10b981', strokeWidth: 2 }} />
+                <LineChart data={trendData} margin={{ top: 8, right: 10, left: -22, bottom: 0 }}>
+                  <CartesianGrid stroke={gridColor} strokeDasharray="0" vertical={false} />
+                  <XAxis dataKey="time" tick={axisStyle} tickLine={false} axisLine={false} />
+                  <YAxis tick={axisStyle} tickLine={false} axisLine={false} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Line type="monotone" dataKey="active" stroke="#EA4335" strokeWidth={2}
+                    dot={{ r: 2.5, fill: '#fff', stroke: '#EA4335', strokeWidth: 2 }} activeDot={{ r: 4 }} />
+                  <Line type="monotone" dataKey="resolved" stroke="#34A853" strokeWidth={2}
+                    dot={{ r: 2.5, fill: '#fff', stroke: '#34A853', strokeWidth: 2 }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
-            <div className="mt-4 flex flex-col gap-1.5 border-t border-slate-800/60 pt-3">
-              <div className="flex justify-between text-[10px] font-mono text-slate-400 uppercase">
+            <div style={{ marginTop: 10, borderTop: '1px solid #F1F3F4', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#5F6368' }}>
                 <span>Global Resolution Rate Target</span>
-                <span className="text-emerald-400">88.5%</span>
+                <span style={{ color: '#34A853', fontWeight: 600 }}>88.5%</span>
               </div>
-              <HatchedProgressBar progress={88.5} colorClass="bg-emerald-500" />
+              <LinearProgressBar progress={88.5} color="#34A853" />
+              <div style={{ display: 'flex', gap: 16, fontSize: 11, color: '#80868B' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <span style={{ width: 10, height: 2, background: '#EA4335', display: 'inline-block', borderRadius: 1 }} /> Active incidents
+                </span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <span style={{ width: 10, height: 2, background: '#34A853', display: 'inline-block', borderRadius: 1 }} /> Resolved
+                </span>
+              </div>
             </div>
           </Panel>
         </div>
 
-        {/* RIGHT COLUMN */}
-        <div className="flex-[2.7] flex flex-col gap-3 min-h-0">
-          <Panel title="Active Directives" icon={ListTodo} className="h-[35%]">
+        {/* RIGHT */}
+        <div style={{ flex: '2.7', display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
+          <Panel title="Active Directives" icon={ListTodo} iconColor="#1A73E8" style={{ height: '36%' }}>
             <ActionsList />
           </Panel>
-          <Panel title="Field Teams" icon={User} className="h-[35%]">
+          <Panel title="Field Teams" icon={User} iconColor="#1A73E8" style={{ height: '36%' }}>
             <ActorsList />
           </Panel>
-          <Panel title="System Log" icon={Clock} className="h-[30%]">
+          <Panel title="System Log" icon={Clock} iconColor="#5F6368" style={{ height: '28%' }}>
             <UpdatesList />
           </Panel>
         </div>
